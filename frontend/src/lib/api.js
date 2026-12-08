@@ -7,7 +7,14 @@ import { useQuery } from "@tanstack/react-query";
 const BASE = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/+$/, "");
 export const API = `${BASE}/api`;
 
-const http = axios.create({ baseURL: API, timeout: 20000 });
+// The API runs on Render's free plan, which sleeps after ~15 min idle and takes
+// 30-60 s to wake. A 20 s timeout aborted the first request mid-wake-up and left
+// pages stuck on "Loading…" or empty, so allow a full cold start.
+const http = axios.create({ baseURL: API, timeout: 90000 });
+
+// Start waking the API the moment the bundle loads, in parallel with the page
+// rendering, so the first data request finds it already starting up.
+http.get("/health").catch(() => {});
 
 const get = (path) => http.get(path).then((r) => r.data);
 
